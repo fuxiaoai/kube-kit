@@ -7,6 +7,7 @@ REPO_NAME="${KK_GITHUB_REPO:-kube-kit}"
 REPO_REF="${KK_GITHUB_REF:-main}"
 REPO_TARBALL_URL="https://github.com/${REPO_OWNER}/${REPO_NAME}/archive/refs/heads/${REPO_REF}.tar.gz"
 FZF_VERSION="${KK_FZF_VERSION:-0.46.1}"
+JQ_VERSION="${KK_JQ_VERSION:-1.7.1}"
 
 require_cmd() {
     local cmd="$1"
@@ -103,6 +104,49 @@ install_fzf_if_missing() {
     echo "fzf installed to ${INSTALL_DIR}/fzf"
 }
 
+install_jq_if_missing() {
+    local os_name
+    local arch_name
+    local asset_name=""
+
+    if command -v jq >/dev/null 2>&1; then
+        echo "jq already exists at $(command -v jq), skipping bundled install."
+        return
+    fi
+
+    os_name=$(uname -s | tr '[:upper:]' '[:lower:]')
+    arch_name=$(uname -m)
+
+    case "${os_name}:${arch_name}" in
+        linux:x86_64|linux:amd64)
+            asset_name="jq-linux-amd64"
+            ;;
+        linux:aarch64|linux:arm64)
+            asset_name="jq-linux-arm64"
+            ;;
+        darwin:x86_64|darwin:amd64)
+            asset_name="jq-macos-amd64"
+            ;;
+        darwin:arm64|darwin:aarch64)
+            asset_name="jq-macos-arm64"
+            ;;
+        *)
+            echo "Warning: unsupported platform ${os_name}/${arch_name}, please install jq manually." >&2
+            return
+            ;;
+    esac
+
+    echo "jq is missing, downloading ${asset_name}..."
+    if ! curl -fsSL "https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/${asset_name}" -o "${TMP_DIR}/jq"; then
+        echo "Warning: failed to download jq. Please install jq manually if 'kk' cannot start." >&2
+        return
+    fi
+
+    cp "${TMP_DIR}/jq" "${INSTALL_DIR}/jq"
+    chmod +x "${INSTALL_DIR}/jq"
+    echo "jq installed to ${INSTALL_DIR}/jq"
+}
+
 echo "======================================"
 echo "    Installing kube-kit (kk)          "
 echo "======================================"
@@ -133,6 +177,8 @@ cp -R "${SRC_DIR}/lib" "${INSTALL_DIR}/lib"
 chmod +x "${TARGET_KK_PATH}"
 
 install_fzf_if_missing
+
+install_jq_if_missing
 
 hash -r 2>/dev/null || true
 

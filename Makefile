@@ -7,7 +7,7 @@ all: package
 
 package: clean
 	@echo "Packaging kube-kit into $(TARGET)..."
-	@tar -czvf $(TARGET) kk lib/
+	@tar --no-xattrs -czvf $(TARGET) kk lib/
 	@echo "✅ Package created: $(TARGET)"
 	@echo "You can now use $(TARGET) for standalone or henv distribution."
 

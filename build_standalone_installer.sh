@@ -23,12 +23,17 @@ echo "👉 Fetching fzf binary (Linux amd64)..."
 FZF_URL="https://github.com/junegunn/fzf/releases/download/0.46.1/fzf-0.46.1-linux_amd64.tar.gz"
 curl -sL "$FZF_URL" -o "$TMP_DIR/fzf.tar.gz"
 
+echo "👉 Fetching jq binary (Linux amd64)..."
+JQ_URL="https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64"
+curl -fsSL "$JQ_URL" -o "$TMP_DIR/jq"
+
 # ================================
 # 2. 对文件进行 Base64 编码打包
 # ================================
 echo "👉 Encoding payloads to Base64..."
 KK_B64=$(cat "$TMP_DIR/kube-kit.tar.gz" | base64 | tr -d '\n')
 FZF_B64=$(cat "$TMP_DIR/fzf.tar.gz" | base64 | tr -d '\n')
+JQ_B64=$(cat "$TMP_DIR/jq" | base64 | tr -d '\n')
 
 # ================================
 # 3. 组装独立的 Bash 脚本
@@ -81,6 +86,11 @@ rm -f "\$INSTALL_DIR/fzf" || true
 cp "\$TMP_DIR/fzf" "\$INSTALL_DIR/fzf"
 chmod +x "\$INSTALL_DIR/fzf"
 echo "✅ fzf installed to \$INSTALL_DIR/fzf"
+
+echo "👉 Extracting and installing jq dependency..."
+echo "$JQ_B64" | base64 -d > "\$INSTALL_DIR/jq"
+chmod +x "\$INSTALL_DIR/jq"
+echo "✅ jq installed to \$INSTALL_DIR/jq"
 
 echo "👉 Extracting and installing kube-kit..."
 echo "$KK_B64" | base64 -d > "\$TMP_DIR/kube-kit.tar.gz"
